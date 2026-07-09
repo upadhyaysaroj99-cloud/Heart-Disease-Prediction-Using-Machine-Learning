@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Heart Disease Risk Predictor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <h1>Heart Disease Risk Predictor</h1>
+          <p class="lede">
+            Enter patient vitals and clinical indicators to estimate heart disease risk using your trained machine learning model.
+          </p>
+        </div>
+        <div class="pulse-panel" aria-hidden="true">
+          <div class="heart">♥</div>
+          <svg viewBox="0 0 240 80" role="img">
+            <polyline points="0,45 45,45 58,18 76,65 92,45 132,45 144,30 160,52 178,45 240,45"></polyline>
+          </svg>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <form class="predictor" method="post">
+          <div class="form-header">
+            <div>
+              <p class="eyebrow">Patient Inputs</p>
+              <h2>Clinical Profile</h2>
+            </div>
+            <button type="submit">Predict Risk</button>
+          </div>
+
+          <div class="grid">
+            <label>
+              Age
+              <input name="Age" type="number" min="1" max="120" value="{{ values.Age }}" required>
+            </label>
+
+            <label>
+              Sex
+              <select name="Sex">
+                <option value="1" {% if values.Sex == 1 %}selected{% endif %}>Male</option>
+                <option value="0" {% if values.Sex == 0 %}selected{% endif %}>Female</option>
+              </select>
+            </label>
+
+            <label>
+              Chest Pain
+              <select name="ChestPain">
+                {% for item in ["typical", "asymptomatic", "nonanginal", "nontypical"] %}
+                <option value="{{ item }}" {% if values.ChestPain == item %}selected{% endif %}>{{ item.title() }}</option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <label>
+              Resting BP
+              <input name="RestBP" type="number" min="70" max="240" value="{{ values.RestBP }}" required>
+            </label>
+
+            <label>
+              Cholesterol
+              <input name="Chol" type="number" min="100" max="700" value="{{ values.Chol }}" required>
+            </label>
+
+            <label>
+              Fasting Blood Sugar
+              <select name="Fbs">
+                <option value="1" {% if values.Fbs == 1 %}selected{% endif %}>Above 120 mg/dl</option>
+                <option value="0" {% if values.Fbs == 0 %}selected{% endif %}>120 mg/dl or lower</option>
+              </select>
+            </label>
+
+            <label>
+              Rest ECG
+              <select name="RestECG">
+                <option value="0" {% if values.RestECG == 0 %}selected{% endif %}>Normal</option>
+                <option value="1" {% if values.RestECG == 1 %}selected{% endif %}>ST-T abnormality</option>
+                <option value="2" {% if values.RestECG == 2 %}selected{% endif %}>LV hypertrophy</option>
+              </select>
+            </label>
+
+            <label>
+              Max Heart Rate
+              <input name="MaxHR" type="number" min="60" max="230" value="{{ values.MaxHR }}" required>
+            </label>
+
+            <label>
+              Exercise Angina
+              <select name="ExAng">
+                <option value="1" {% if values.ExAng == 1 %}selected{% endif %}>Yes</option>
+                <option value="0" {% if values.ExAng == 0 %}selected{% endif %}>No</option>
+              </select>
+            </label>
+
+            <label>
+              Oldpeak
+              <input name="Oldpeak" type="number" min="0" max="10" step="0.1" value="{{ values.Oldpeak }}" required>
+            </label>
+
+            <label>
+              Slope
+              <select name="Slope">
+                <option value="1" {% if values.Slope == 1 %}selected{% endif %}>Upsloping</option>
+                <option value="2" {% if values.Slope == 2 %}selected{% endif %}>Flat</option>
+                <option value="3" {% if values.Slope == 3 %}selected{% endif %}>Downsloping</option>
+              </select>
+            </label>
+
+            <label>
+              Major Vessels
+              <select name="Ca">
+                {% for item in [0, 1, 2, 3] %}
+                <option value="{{ item }}" {% if values.Ca == item or values.Ca == item|float %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <label>
+              Thal
+              <select name="Thal">
+                {% for item in ["normal", "fixed", "reversable"] %}
+                <option value="{{ item }}" {% if values.Thal == item %}selected{% endif %}>{{ item.title() }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+        </form>
+
+        <aside class="result-panel {% if result %}{{ result.risk_class }}{% endif %}">
+          {% if result %}
+          <p class="eyebrow">Prediction</p>
+          <h2>{{ result.risk_label }}</h2>
+          <div class="meter">
+            <span style="width: {{ result.probability }}%"></span>
+          </div>
+          <div class="stats">
+            <div>
+              <strong>{{ result.probability }}%</strong>
+              <span>Risk probability</span>
+            </div>
+            <div>
+              <strong>{{ result.confidence }}%</strong>
+              <span>Model confidence</span>
+            </div>
+          </div>
+          {% else %}
+          <p class="eyebrow">Ready</p>
+          <h2>Enter details to see the risk score</h2>
+          <div class="empty-orbit">
+            <span></span>
+          </div>
+          <p class="note">The model will compare the profile against patterns learned from your heart disease dataset.</p>
+          {% endif %}
+        </aside>
+      </section>
+
+      <section class="chatbot-panel">
+        <div class="chatbot-header">
+          <div>
+            <p class="eyebrow">AI Chatbot</p>
+            <h2>Guided Risk Assistant</h2>
+          </div>
+          <button class="secondary-button" id="restartChat" type="button">Restart</button>
+        </div>
+
+        <div class="chat-window" id="chatWindow" aria-live="polite"></div>
+
+        <form class="chat-input-row" id="chatForm">
+          <input id="chatInput" type="text" autocomplete="off" placeholder="Type your answer..." required>
+          <button type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+    <script src="{{ url_for('static', filename='chatbot.js') }}"></script>
+  </body>
+</html>
