@@ -83,7 +83,7 @@ This project is ready to deploy as a Python web service.
 4. Use these settings:
 
 ```text
-Build Command: pip install -r requirements.txt && python heart_disease_prediction.py train --csv heart.csv
+Build Command: pip install -r requirements.txt
 Start Command: gunicorn app:app
 ```
 
